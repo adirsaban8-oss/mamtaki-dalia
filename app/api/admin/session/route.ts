@@ -1,12 +1,12 @@
 import { dbEnabled } from '@/lib/server/db';
 import { adminConfigured, isAdmin, safeEqual, signInAdmin, signOutAdmin } from '@/lib/server/session';
-import { allow, clientIp, smsEnabled } from '@/lib/server/sms';
+import { allow, clientIp, shopPhoneState, smsEnabled } from '@/lib/server/sms';
 
 export const dynamic = 'force-dynamic';
 
 /** GET: is this browser signed in, and is the admin ready to use. */
 export async function GET() {
-  return Response.json({ signedIn: await isAdmin(), passwordSet: adminConfigured(), database: dbEnabled(), sms: smsEnabled() });
+  return Response.json({ signedIn: await isAdmin(), passwordSet: adminConfigured(), database: dbEnabled(), sms: smsEnabled(), shopPhone: shopPhoneState() });
 }
 
 /** POST { password }: staff sign-in. Ten tries per quarter hour per address. */

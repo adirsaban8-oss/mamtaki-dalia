@@ -6,7 +6,6 @@ import { useLocale } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/locales';
 import type { Product } from '@/lib/mockData';
-import { whatsappLink } from '@/lib/site';
 import { OrderButton } from '@/components/order/OrderButton';
 
 const easeLuxe = [0.25, 0.46, 0.45, 0.94] as const;

@@ -7,7 +7,6 @@ import type { Locale, } from '@/i18n/locales';
 import type { Translated } from '@/lib/mockData';
 import { Link } from '@/i18n/navigation';
 import { useProducts } from '@/lib/data/useProducts';
-import { whatsappLink } from '@/lib/site';
 import { Steam } from '@/components/fx/Steam';
 import { Glisten } from '@/components/fx/Glisten';
 import { OrderButton } from '@/components/order/OrderButton';

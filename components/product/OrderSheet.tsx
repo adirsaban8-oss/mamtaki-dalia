@@ -7,8 +7,7 @@ import { useLocale } from 'next-intl';
 import type { Locale } from '@/i18n/locales';
 import type { Product } from '@/lib/mockData';
 import { Link } from '@/i18n/navigation';
-import { whatsappLink } from '@/lib/site';
-import { DEFAULT_GRAMS, MAX_GRAMS, MIN_GRAMS, QUICK_GRAMS, STEP_GRAMS, orderMessage, totalFor, weightLabel } from '@/lib/weight';
+import { DEFAULT_GRAMS, MAX_GRAMS, MIN_GRAMS, QUICK_GRAMS, STEP_GRAMS, totalFor, weightLabel } from '@/lib/weight';
 import { OrderButton } from '@/components/order/OrderButton';
 
 const easeLuxe = [0.25, 0.46, 0.45, 0.94] as const;

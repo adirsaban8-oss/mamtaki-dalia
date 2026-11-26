@@ -1,6 +1,5 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import { useProduct } from '@/lib/data/useProducts';
 import { ProductDetail } from './ProductDetail';
 import { Link } from '@/i18n/navigation';
@@ -9,28 +8,13 @@ import type { Locale } from '@/i18n/locales';
 type Props = { slug: string; locale: Locale };
 
 /**
- * Client wrapper that resolves a product from the localStorage catalog
- * store. Until the store hydrates we show a quiet skeleton; if no
- * product matches the slug, we show a "not found" panel with a link
+ * Resolves a product from the catalog the server sent with the page.
+ * If no product matches the slug, shows a "not found" panel with a link
  * back to the catalog.
  */
 export function ProductPageClient({ slug, locale }: Props) {
-  const [hydrated, setHydrated] = useState(false);
-  const { product, loading } = useProduct(slug);
+  const { product } = useProduct(slug);
   const displayFont = locale === 'ar' ? 'font-display-ar' : 'font-display-he';
-
-  useEffect(() => {
-    setHydrated(true);
-  }, []);
-
-  if (!hydrated || loading) {
-    return (
-      <div className="mx-auto max-w-7xl px-5 md:px-10 py-24">
-        <div className="h-12 w-2/3 bg-sand/60 rounded-[2px] animate-pulse" />
-        <div className="mt-4 h-6 w-1/3 bg-sand/40 rounded-[2px] animate-pulse" />
-      </div>
-    );
-  }
 
   if (!product) {
     return (

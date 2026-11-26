@@ -20,7 +20,6 @@ import { AddressSearch, type PickedAddress } from './AddressSearch';
 import { CustomerGate, customerReady, type SiteCustomer } from './CustomerGate';
 import { addressLine, addressLineEn, looksComplete, type DeliveryAddress } from '@/lib/address';
 
-const easeLuxe = [0.25, 0.46, 0.45, 0.94] as const;
 
 type PaymentMethod = 'cod' | 'bacs' | 'meshulam' | 'apple_pay' | 'bit';
 
@@ -90,7 +89,9 @@ export function CheckoutForm({ locale }: Props) {
   const subtotal = useCart((s) => s.subtotal());
   const close = useCart((s) => s.close);
 
-  const [form, setForm] = useState<FormState>(() => ({ ...INITIAL, paymentMethod: ONLINE_PAYMENT ? 'meshulam' : 'cod' }));
+  // Earliest delivery date: two days from today. It is also the default.
+  const [minDeliveryDate] = useState(() => new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10));
+  const [form, setForm] = useState<FormState>(() => ({ ...INITIAL, deliveryDate: minDeliveryDate, paymentMethod: ONLINE_PAYMENT ? 'meshulam' : 'cod' }));
   /** Online payment exists only through WooCommerce or a connected provider. */
   const payOnline = () => wooCart(items) || ONLINE_PAYMENT;
   const [fulfilment, setFulfilment] = useState<Fulfilment>('delivery');
@@ -124,14 +125,6 @@ export function CheckoutForm({ locale }: Props) {
   useEffect(() => {
     useCart.persist.rehydrate();
   }, []);
-
-  // Default delivery date = +2 days from today
-  useEffect(() => {
-    if (!form.deliveryDate) {
-      const d = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);
-      setForm((f) => ({ ...f, deliveryDate: d.toISOString().slice(0, 10) }));
-    }
-  }, [form.deliveryDate]);
 
   const update = <K extends keyof FormState>(key: K, value: FormState[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
@@ -258,7 +251,7 @@ export function CheckoutForm({ locale }: Props) {
         const result = await runCheckout({
           variables: {
             input: {
-              clientMutationId: `co_${Date.now()}`,
+              clientMutationId: `co_${crypto.randomUUID()}`,
               paymentMethod: form.paymentMethod,
               shipToDifferentAddress: false,
               billing,
@@ -297,7 +290,7 @@ export function CheckoutForm({ locale }: Props) {
 
         if (redirect && form.paymentMethod === 'meshulam') {
           // Hand off to Meshulam's hosted payment page
-          window.location.href = redirect;
+          window.location.assign(redirect);
           return;
         }
 
@@ -330,7 +323,7 @@ export function CheckoutForm({ locale }: Props) {
           customerEmail: form.email || undefined,
           description: lineRows.map((r) => r.name).join(', '),
         });
-        if (payUrl) { window.location.href = payUrl; return; }
+        if (payUrl) { window.location.assign(payUrl); return; }
         // Tell the shop. The server sends an SMS; if that is off or fails, the
         // success page asks the customer to send the same text by WhatsApp.
         const payload = {
@@ -370,10 +363,6 @@ export function CheckoutForm({ locale }: Props) {
     }
   };
 
-  // Min delivery date = today + 2 days
-  const minDeliveryDate = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000)
-    .toISOString()
-    .slice(0, 10);
 
   return (
     <section className="relative overflow-x-clip pb-20 md:pb-[120px]">
@@ -805,26 +794,6 @@ function PaymentOption({
 }
 
 /* ── Payment glyphs ───────────────────────────────────────────────── */
-
-function CashIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <rect x="2" y="6" width="20" height="12" rx="1" />
-      <circle cx="12" cy="12" r="2.5" />
-      <path d="M 5 9 L 5 9.5 M 19 14.5 L 19 15" />
-    </svg>
-  );
-}
-
-function BankIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="M 3 9 L 12 4 L 21 9 L 21 10 L 3 10 Z" />
-      <path d="M 5 10 L 5 18 M 9 10 L 9 18 M 15 10 L 15 18 M 19 10 L 19 18" />
-      <path d="M 3 19 L 21 19" />
-    </svg>
-  );
-}
 
 function CardIcon() {
   return (

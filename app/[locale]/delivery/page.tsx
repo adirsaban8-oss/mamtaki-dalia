@@ -4,8 +4,12 @@ import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { DeliveryZones } from '@/components/delivery/DeliveryZones';
 import type { Locale } from '@/i18n/locales';
+import { pageMeta } from '@/lib/seo';
 
-export const metadata: Metadata = { title: 'משלוחים ואזורי חלוקה' };
+export async function generateMetadata({ params }: PageProps<'/[locale]/delivery'>): Promise<Metadata> {
+  const { locale } = await params;
+  return pageMeta(locale, '/delivery', { title: locale === 'ar' ? 'التوصيل ومناطق التوزيع' : 'משלוחים ואזורי חלוקה' });
+}
 
 export default async function DeliveryPage({ params }: PageProps<'/[locale]/delivery'>) {
   const { locale } = await params;

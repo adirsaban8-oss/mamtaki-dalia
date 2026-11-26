@@ -26,6 +26,22 @@ const nextConfig: NextConfig = {
     // (Local by Flywheel maps mamtaki-dalia.local → 127.0.0.1).
     dangerouslyAllowLocalIP: true,
   },
+  // Standard protections on every response.
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), payment=(), usb=()' },
+          { key: 'Strict-Transport-Security', value: 'max-age=31536000' },
+        ],
+      },
+    ];
+  },
+  poweredByHeader: false,
   experimental: {
     optimizePackageImports: ['framer-motion'],
   },

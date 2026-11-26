@@ -6,19 +6,17 @@ import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/locales';
 import { FAQ } from '@/lib/faq';
 import { whatsappLink } from '@/lib/site';
-
-const BASE = process.env.NEXT_PUBLIC_BASE_URL ?? 'https://mamtaki-dalia-production.up.railway.app';
+import { pageMeta } from '@/lib/seo';
 
 export async function generateMetadata({ params }: PageProps<'/[locale]/faq'>): Promise<Metadata> {
   const { locale } = await params;
   const ar = locale === 'ar';
-  return {
+  return pageMeta(locale, '/faq', {
     title: ar ? 'أسئلة وأجوبة · كنافة وبقلاوة أبو حسن' : 'שאלות ותשובות · כנאפה ובקלאווה של אבו חסן',
     description: ar
       ? 'كل ما يُسأل عن حلويات دالية الكرمل (أبو حسن): الكنافة والبقلاوة، ساعات العمل، التوصيل، الكشروت، مسببات الحساسية وطريقة الطلب.'
       : 'כל מה ששואלים על ממתקי דלית אל כרמל (אבו חסן): כנאפה ובקלאווה, שעות פתיחה, משלוחים, כשרות, אלרגנים ואיך מזמינים.',
-    alternates: { canonical: `${BASE}/${ar ? 'ar' : 'he'}/faq` },
-  };
+  });
 }
 
 /**

@@ -5,7 +5,6 @@ import { useLocale } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/locales';
 import type { Product } from '@/lib/mockData';
-import { whatsappLink } from '@/lib/site';
 import { OrderButton } from '@/components/order/OrderButton';
 
 /**

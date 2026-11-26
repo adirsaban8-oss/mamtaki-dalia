@@ -21,10 +21,14 @@ export function CheckoutSuccess({ locale }: Props) {
   // Set when the shop was NOT notified automatically: the order text to send by WhatsApp.
   const [unsent, setUnsent] = useState<string | null>(null);
 
+  // The order details wait in the browser's storage, which exists only after the page is on screen.
   useEffect(() => {
-    const stored = sessionStorage.getItem('lastOrderNumber');
-    if (stored) setOrderNumber(stored);
-    if (sessionStorage.getItem('lastOrderSent') === '0') setUnsent(sessionStorage.getItem('lastOrderText') ?? '');
+    const t = setTimeout(() => {
+      const stored = sessionStorage.getItem('lastOrderNumber');
+      if (stored) setOrderNumber(stored);
+      if (sessionStorage.getItem('lastOrderSent') === '0') setUnsent(sessionStorage.getItem('lastOrderText') ?? '');
+    }, 0);
+    return () => clearTimeout(t);
   }, []);
   const ar = locale === 'ar';
 

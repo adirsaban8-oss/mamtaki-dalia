@@ -1,11 +1,15 @@
 import type { Metadata } from 'next';
+import { pageMeta } from '@/lib/seo';
 import { setRequestLocale } from 'next-intl/server';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { EventsForm } from '@/components/events/EventsForm';
 import type { Locale } from '@/i18n/locales';
 
-export const metadata: Metadata = { title: 'אירועים והזמנות גדולות' };
+export async function generateMetadata({ params }: PageProps<'/[locale]/events'>): Promise<Metadata> {
+  const { locale } = await params;
+  return pageMeta(locale, '/events', { title: locale === 'ar' ? 'مناسبات وطلبات كبيرة' : 'אירועים והזמנות גדולות' });
+}
 
 export default async function EventsPage({ params }: PageProps<'/[locale]/events'>) {
   const { locale } = await params;

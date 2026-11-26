@@ -4,9 +4,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { OrdersTab } from './OrdersTab';
 import { ProductsTab } from './ProductsTab';
 import { CustomersTab } from './CustomersTab';
-import { api, BTN, BTN_PRIMARY, INPUT } from './ui';
+import { api, BTN, BTN_PLAIN, BTN_PRIMARY, CARD, INPUT, Notice } from './ui';
 
-type Session = { signedIn: boolean; passwordSet: boolean; database: boolean; sms: boolean };
+type Session = { signedIn: boolean; passwordSet: boolean; database: boolean; sms: boolean; shopPhone?: 'ok' | 'missing' | 'invalid' };
 type Tab = 'orders' | 'products' | 'customers';
 
 /**
@@ -71,6 +71,7 @@ export function Admin() {
             </div>
             {tab === 'products' && <ProductsTab onSignedOut={load} />}
             {tab === 'customers' && <CustomersTab smsOn={session.sms} onSignedOut={load} />}
+            <Upkeep shopPhone={session.shopPhone ?? 'missing'} />
           </main>
         </>
       )}
@@ -110,6 +111,51 @@ function Login({ onDone }: { onDone: () => void }) {
         {busy ? 'נכנסים…' : 'כניסה'}
       </button>
     </form>
+  );
+}
+
+/** Bottom of every tab: check that order messages reach the shop phone, and download a backup. */
+function Upkeep({ shopPhone }: { shopPhone: 'ok' | 'missing' | 'invalid' }) {
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<{ ok: boolean; text: string; detail?: string } | null>(null);
+  const test = async () => {
+    setBusy(true);
+    setResult(null);
+    const r = await api<{ to?: string[]; reply?: string; message?: string }>('/api/admin/test-sms', { method: 'POST' });
+    setBusy(false);
+    setResult(
+      r.ok
+        ? { ok: true, text: `הודעת בדיקה נשלחה אל ${(r.data?.to ?? []).join(', ')}. היא אמורה להגיע בתוך דקה.`, detail: r.data?.reply }
+        : { ok: false, text: r.message || 'השליחה נכשלה.', detail: r.data?.reply }
+    );
+  };
+  return (
+    <section className={`${CARD} mt-10 p-5`} aria-label="בדיקות וגיבוי">
+      <h2 className="text-2xl font-bold">בדיקות וגיבוי</h2>
+      <p className="mt-2">על כל הזמנה חדשה נשלחת הודעת SMS לטלפון של החנות. כאן אפשר לבדוק שההודעות מגיעות.</p>
+      {shopPhone !== 'ok' && (
+        <div className="mt-3">
+          <Notice kind="error">
+            {shopPhone === 'missing' ? 'לא הוגדר מספר טלפון לחנות, ולכן לא נשלחות הודעות על הזמנות חדשות.' : 'המספר שהוגדר לחנות אינו מספר נייד ישראלי, ולכן לא נשלחות הודעות על הזמנות חדשות.'}
+          </Notice>
+        </div>
+      )}
+      <div className="mt-4 flex flex-wrap gap-3">
+        <button type="button" onClick={test} disabled={busy} className={`${BTN} ${BTN_PLAIN}`}>
+          {busy ? 'שולחים…' : 'שליחת הודעת בדיקה לחנות'}
+        </button>
+        <a href="/api/admin/backup" download className={`${BTN} ${BTN_PLAIN}`}>
+          הורדת גיבוי
+        </a>
+      </div>
+      {result && (
+        <div className="mt-4">
+          <Notice kind={result.ok ? 'ok' : 'error'}>{result.text}</Notice>
+          {result.detail && <p className="mt-2 text-base text-[#5A5347] break-all" dir="ltr">{result.detail}</p>}
+        </div>
+      )}
+      <p className="mt-4 text-base text-[#5A5347]">הגיבוי הוא קובץ עם כל המוצרים, הלקוחות וההזמנות. כדאי להוריד אותו פעם בשבוע ולשמור במחשב.</p>
+    </section>
   );
 }
 

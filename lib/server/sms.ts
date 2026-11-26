@@ -15,7 +15,12 @@ const env = (k: string) => process.env[k]?.trim() || '';
 const activeTrail = () => !!(env('ACTIVETRAIL_API_KEY') && env('ACTIVETRAIL_SMS_FROM'));
 const twilio = () => !!(env('TWILIO_ACCOUNT_SID') && env('TWILIO_AUTH_TOKEN') && env('TWILIO_FROM'));
 export const smsEnabled = () => !!env('SMS_DRY_RUN') || activeTrail() || twilio();
-export const shopPhone = () => env('ORDER_SMS_TO');
+/** What ORDER_SMS_TO holds, as typed (one number, or several separated by commas). */
+const shopPhonesRaw = () => env('ORDER_SMS_TO').split(/[,;]+/).map((s) => s.trim()).filter(Boolean);
+/** The shop phones that hear about new orders, cleaned to "05XXXXXXXX". Numbers that are not Israeli mobiles are dropped. */
+export const shopPhones = (): string[] => [...new Set(shopPhonesRaw().map((p) => normalizePhone(p)).filter((p): p is string => !!p))];
+/** For the admin screen: is the shop phone set, and is it a mobile that can get an SMS. */
+export const shopPhoneState = (): 'ok' | 'missing' | 'invalid' => (shopPhonesRaw().length === 0 ? 'missing' : shopPhones().length === 0 ? 'invalid' : 'ok');
 
 /** 05X-XXXXXXX in any common spelling → "05XXXXXXXX"; null when it is not an Israeli mobile. */
 export function normalizePhone(raw: unknown): string | null {
@@ -35,11 +40,12 @@ type Sms = {
   marketing?: boolean;
 };
 
-export async function sendSms(m: Sms): Promise<void> {
-  if (m.to.length === 0) return;
+/** Sends the message. Returns the start of the provider's reply (shown to staff in the test screen). */
+export async function sendSms(m: Sms): Promise<string> {
+  if (m.to.length === 0) return '';
   if (env('SMS_DRY_RUN')) {
     await appendFile(env('SMS_DRY_RUN'), JSON.stringify({ to: m.to, body: m.body, marketing: !!m.marketing }) + '\n');
-    return;
+    return 'dry run';
   }
   if (activeTrail()) {
     const profile = Number(env('ACTIVETRAIL_SMS_PROFILE_ID'));
@@ -61,8 +67,9 @@ export async function sendSms(m: Sms): Promise<void> {
         mobiles: m.to.map((phone_number) => ({ phone_number })),
       }),
     });
-    if (!res.ok) throw new Error(`sms ${res.status}`);
-    return;
+    const reply = (await res.text().catch(() => '')).slice(0, 300);
+    if (!res.ok) throw new Error(`sms ${res.status} ${reply}`.trim());
+    return reply;
   }
   if (twilio()) {
     const sid = env('TWILIO_ACCOUNT_SID');
@@ -76,7 +83,7 @@ export async function sendSms(m: Sms): Promise<void> {
       });
       if (!res.ok) throw new Error(`sms ${res.status}`);
     }
-    return;
+    return 'ok';
   }
   throw new Error('sms off');
 }

@@ -6,8 +6,7 @@ import { motion } from 'framer-motion';
 import { useTranslations } from 'next-intl';
 import type { Locale } from '@/i18n/locales';
 import type { Product } from '@/lib/mockData';
-import { whatsappLink } from '@/lib/site';
-import { MAX_GRAMS, MIN_GRAMS, QUICK_GRAMS, STEP_GRAMS, orderMessage as buildOrderMessage, totalFor, weightLabel as formatWeight } from '@/lib/weight';
+import { MAX_GRAMS, MIN_GRAMS, QUICK_GRAMS, STEP_GRAMS, totalFor, weightLabel as formatWeight } from '@/lib/weight';
 import { Steam } from '@/components/fx/Steam';
 import { Glisten } from '@/components/fx/Glisten';
 import { useProducts } from '@/lib/data/useProducts';
@@ -86,7 +85,6 @@ export function ProductDetail({ product, locale }: Props) {
         ? locale === 'ar' ? '/ قطعة' : '/ יחידה'
         : locale === 'ar' ? '/ صينية' : '/ מגש';
 
-  const orderMessage = buildOrderMessage(product, locale, byKg ? grams : undefined);
 
   return (
     <article className="relative overflow-x-clip bg-page">

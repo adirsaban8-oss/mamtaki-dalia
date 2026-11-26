@@ -97,7 +97,7 @@ type TileProps = {
   variant: 'star' | 'crescent' | 'rosette';
 };
 
-function InstagramTile({ index, letter, variant }: TileProps) {
+function InstagramTile({ index, letter }: TileProps) {
   // Alternate between cedar and burgundy tile backgrounds for visual
   // variety until real Instagram photos take over.
   const bgClass = index % 3 === 0 ? 'bg-cedar' : index % 3 === 1 ? 'bg-burgundy' : 'bg-cedar-deep';

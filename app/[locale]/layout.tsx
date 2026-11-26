@@ -59,7 +59,9 @@ export const metadata: Metadata = {
     siteName: 'ממתקי דלית אל כרמל',
     locale: 'he_IL',
     alternateLocale: ['ar_IL'],
+    images: [{ url: '/og.jpg' }],
   },
+  twitter: { card: 'summary_large_image', images: ['/og.jpg'] },
 };
 
 export const viewport: Viewport = {

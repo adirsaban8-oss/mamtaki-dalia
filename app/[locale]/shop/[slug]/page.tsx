@@ -5,6 +5,7 @@ import { ProductPageClient } from '@/components/product/ProductPageClient';
 import { Footer } from '@/components/layout/Footer';
 import type { Locale } from '@/i18n/locales';
 import { findProduct } from '@/lib/server/catalog';
+import { pageMeta } from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,16 +17,7 @@ export async function generateMetadata({ params }: PageProps<'/[locale]/shop/[sl
   const l: Locale = locale === 'ar' ? 'ar' : 'he';
   const product = await findProduct(slug);
   if (!product) return {};
-  return {
-    title: product.name[l],
-    description: product.description[l],
-    alternates: { canonical: `${BASE}/${l}/shop/${product.slug}` },
-    openGraph: {
-      title: product.name[l],
-      description: product.description[l],
-      images: product.image ? [{ url: product.image }] : undefined,
-    },
-  };
+  return pageMeta(l, `/shop/${product.slug}`, { title: product.name[l], description: product.description[l], image: product.image || undefined });
 }
 
 export default async function ProductPage({

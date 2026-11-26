@@ -3,7 +3,7 @@ import { dbEnabled } from '@/lib/server/db';
 import { customerById } from '@/lib/server/customers';
 import { createOrder, type NewOrderInput } from '@/lib/server/orders';
 import { customerId } from '@/lib/server/session';
-import { allow, clientIp, sendSms, shopPhone, smsEnabled } from '@/lib/server/sms';
+import { allow, clientIp, sendSms, shopPhones, smsEnabled } from '@/lib/server/sms';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,13 +34,15 @@ export async function POST(req: Request) {
     if ('problem' in made) return Response.json({ error: 'order', message: made.problem }, { status: 400 });
     const o = made.order;
     let told = false;
-    if (shopPhone()) {
+    if (shopPhones().length > 0) {
       try {
-        await sendSms({ to: [shopPhone()], body: `הזמנה חדשה #${o.ref}\n${o.customer.name}, ₪${o.total}\nלצפייה: ${BASE}/he/admin?o=${o.ref}`, label: `Site order ${o.ref}` });
+        await sendSms({ to: shopPhones(), body: `הזמנה חדשה #${o.ref}\n${o.customer.name}, ₪${o.total}\nלצפייה: ${BASE}/he/admin?o=${o.ref}`, label: `Site order ${o.ref}` });
         told = true;
-      } catch {
-        console.error('order saved, shop text failed', o.ref);
+      } catch (e) {
+        console.error('order saved, shop text failed', o.ref, e instanceof Error ? e.message : '');
       }
+    } else {
+      console.error('order saved, shop not texted: ORDER_SMS_TO is missing or is not a mobile number', o.ref);
     }
     return Response.json({ ref: '#' + o.ref, sent: true, saved: true, shopTexted: told, total: o.total });
   }
@@ -49,9 +51,9 @@ export async function POST(req: Request) {
   if (!order) return Response.json({ error: 'bad order' }, { status: 400 });
   const ref = '#' + Date.now().toString(36).slice(-6).toUpperCase();
   const text = orderText(order, ref);
-  if (!smsEnabled() || !shopPhone()) return Response.json({ ref, text, sent: false, reason: 'off' });
+  if (!smsEnabled() || shopPhones().length === 0) return Response.json({ ref, text, sent: false, reason: 'off' });
   try {
-    await sendSms({ to: [shopPhone()], body: text, label: `Site order ${ref}` });
+    await sendSms({ to: shopPhones(), body: text, label: `Site order ${ref}` });
     return Response.json({ ref, text, sent: true });
   } catch (e) {
     return Response.json({ ref, text, sent: false, reason: 'failed', detail: e instanceof Error ? e.message.slice(0, 40) : '' });

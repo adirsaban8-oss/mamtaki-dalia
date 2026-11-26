@@ -70,9 +70,12 @@ export function AccessibilityFAB() {
   // Hydrate from localStorage once on mount
   useEffect(() => {
     const loaded = loadPrefs();
-    setPrefs(loaded);
     applyPrefs(loaded);
-    setHydrated(true);
+    const t = setTimeout(() => {
+      setPrefs(loaded);
+      setHydrated(true);
+    }, 0);
+    return () => clearTimeout(t);
   }, []);
 
   const update = (patch: Partial<Prefs>) => {

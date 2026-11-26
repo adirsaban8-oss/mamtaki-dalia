@@ -18,7 +18,9 @@ export async function GET(req: Request) {
     const [data, more] = await Promise.all([shopReviews(lang), shopReviews(other).catch(() => null)]);
     const seen = new Set(data.reviews.map((r) => r.author + '|' + r.publishTime));
     const extra = (more?.reviews ?? []).filter((r) => !seen.has(r.author + '|' + r.publishTime));
-    return Response.json({ enabled: true, ...data, reviews: [...data.reviews, ...extra] }, { headers: { 'Cache-Control': 'no-store' } });
+    // Only reviews of 4 and 5 stars leave the server; the section shows nothing else.
+    const good = [...data.reviews, ...extra].filter((r) => r.rating >= 4);
+    return Response.json({ enabled: true, ...data, reviews: good }, { headers: { 'Cache-Control': 'no-store' } });
   } catch {
     return Response.json({ enabled: true, error: 'unavailable' }, { status: 502 });
   }
