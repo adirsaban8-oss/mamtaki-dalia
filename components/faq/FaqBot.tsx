@@ -102,6 +102,11 @@ export function FaqBot() {
                 <div key={i} className="space-y-2">
                   <Bubble bot>
                     {m.text}
+                    {m.item?.file && (
+                      <a href={m.item.file.href} target="_blank" rel="noopener" className="block mt-2 font-semibold text-gold underline underline-offset-4">
+                        {m.item.file[locale]}
+                      </a>
+                    )}
                     {m.item?.link && (
                       <Link href={m.item.link.href} onClick={() => setOpen(false)} className="block mt-2 font-semibold text-gold underline underline-offset-4">
                         {m.item.link[locale]}

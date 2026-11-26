@@ -19,6 +19,7 @@ import { weightLabel } from '@/lib/weight';
 import { AddressSearch, type PickedAddress } from './AddressSearch';
 import { CustomerGate, customerReady, type SiteCustomer } from './CustomerGate';
 import { addressLine, addressLineEn, looksComplete, type DeliveryAddress } from '@/lib/address';
+import { SPECIAL_DELIVERY_FROM, findPlace, nextOn, weekdayOf } from '@/lib/deliveryZones';
 
 
 type PaymentMethod = 'cod' | 'bacs' | 'meshulam' | 'apple_pay' | 'bit';
@@ -182,9 +183,24 @@ export function CheckoutForm({ locale }: Props) {
     };
   });
 
+  // The area's fixed delivery day. Orders of SPECIAL_DELIVERY_FROM or more may ask for any day.
+  const place = !pickup && form.city.trim() ? findPlace(form.city) : null;
+  const zone = place?.kind === 'served' && place.zone.weekday !== undefined ? place.zone : null;
+  const dayFixed = !!zone && subtotal < SPECIAL_DELIVERY_FROM;
+  const dayWrong = dayFixed && !!form.deliveryDate && weekdayOf(form.deliveryDate) !== zone.weekday;
+  const zoneDayText = zone
+    ? locale === 'ar'
+      ? `التوصيل إلى منطقة ${zone.name.ar} يخرج ${zone.dayName?.ar}.`
+      : `המשלוחים לאזור ${zone.name.he} יוצאים ב${zone.dayName?.he}.`
+    : '';
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
+    if (dayWrong) {
+      setErrorMsg(zoneDayText + (locale === 'ar' ? ' اختاروا تاريخًا في هذا اليوم.' : ' בחרו תאריך ביום הזה.'));
+      return;
+    }
 
     if (items.length === 0) {
       setErrorMsg(t('errEmptyCart'));
@@ -520,6 +536,25 @@ export function CheckoutForm({ locale }: Props) {
           )}
 
           <Section title={t('deliveryWindow')} displayFont={displayFont}>
+            {zone && (
+              <div role={dayWrong ? 'alert' : undefined} className={`mb-4 p-4 rounded-[2px] border text-[15px] leading-relaxed ${dayWrong ? 'border-gold bg-gold/10' : 'border-hairline'}`}>
+                <p>
+                  {zoneDayText}{' '}
+                  {dayFixed
+                    ? locale === 'ar'
+                      ? `في طلب من ₪${SPECIAL_DELIVERY_FROM} فما فوق يمكن تنسيق يوم آخر.`
+                      : `בהזמנה מ-₪${SPECIAL_DELIVERY_FROM} ומעלה אפשר לתאם יום אחר.`
+                    : locale === 'ar'
+                      ? `طلبكم من ₪${SPECIAL_DELIVERY_FROM} فما فوق، لذلك يمكن اختيار يوم آخر أيضًا.`
+                      : `ההזמנה שלכם מ-₪${SPECIAL_DELIVERY_FROM} ומעלה, ולכן אפשר לבחור גם יום אחר.`}
+                </p>
+                {dayWrong && (
+                  <button type="button" onClick={() => update('deliveryDate', nextOn(zone.weekday!, minDeliveryDate))} className="mt-2 font-bold text-gold underline underline-offset-4">
+                    {locale === 'ar' ? `اختيار ${zone.dayName?.ar} القريب` : `לבחור את ${zone.dayName?.he} הקרוב`}
+                  </button>
+                )}
+              </div>
+            )}
             <Row>
               <Field label={t('deliveryDate')} required>
                 <input

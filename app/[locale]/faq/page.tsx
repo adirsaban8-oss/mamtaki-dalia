@@ -64,6 +64,11 @@ export default async function FaqPage({ params }: PageProps<'/[locale]/faq'>) {
                 </summary>
                 <div className="px-5 md:px-6 pb-6 -mt-1">
                   <p className="text-[17px] leading-[1.8] text-cream/90 text-pretty">{f.a[l]}</p>
+                  {f.file && (
+                    <a href={f.file.href} target="_blank" rel="noopener" className="block w-fit mt-3 text-base font-semibold text-gold underline underline-offset-4 hover:text-gold-light">
+                      {f.file[l]}
+                    </a>
+                  )}
                   {f.link && (
                     <Link href={f.link.href} className="inline-block mt-3 text-base font-semibold text-gold underline underline-offset-4 hover:text-gold-light">
                       {f.link[l]}
