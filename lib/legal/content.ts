@@ -8,7 +8,7 @@ import { withSiteOrdering } from './siteOrdering';
  * Hebrew is the binding version; Arabic is a convenience translation.
  * Business facts come from the owners, update the texts when they change.
  */
-export const LEGAL_UPDATED = '23.11.2026';
+export const LEGAL_UPDATED = '29.11.2026';
 
 export type LegalSlug = 'terms' | 'returns' | 'privacy' | 'accessibility';
 
