@@ -89,16 +89,23 @@ export async function sendSms(m: Sms): Promise<string> {
 }
 
 /* A small in-memory brake, per key (an IP, a phone): at most `max` hits in `ms`. */
-const hits = ((globalThis as unknown as { __mdHits?: Map<string, { n: number; t: number }> }).__mdHits ??= new Map());
+const hits = ((globalThis as unknown as { __mdHits?: Map<string, { n: number; t: number; ms: number }> }).__mdHits ??= new Map());
 export function allow(key: string, max: number, ms = 60_000): boolean {
   const now = Date.now();
   const h = hits.get(key);
   if (!h || now - h.t > ms) {
-    if (hits.size > 10_000) hits.clear();
-    hits.set(key, { n: 1, t: now });
+    // Tidy up finished windows only. Counters that are still running are never dropped.
+    if (hits.size > 10_000) for (const [k, v] of hits) if (now - v.t > v.ms) hits.delete(k);
+    hits.set(key, { n: 1, t: now, ms });
     return true;
   }
   h.n += 1;
   return h.n <= max;
 }
-export const clientIp = (req: Request) => req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'local';
+/**
+ * The visitor's address as the hosting proxy saw it. The first entry of
+ * X-Forwarded-For is whatever the visitor chose to send, so it is not used:
+ * X-Real-IP comes from the proxy, and failing that the last forwarded hop.
+ */
+export const clientIp = (req: Request) =>
+  req.headers.get('x-real-ip')?.trim() || req.headers.get('x-forwarded-for')?.split(',').pop()?.trim() || 'local';

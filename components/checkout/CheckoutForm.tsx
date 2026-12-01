@@ -19,7 +19,7 @@ import { weightLabel } from '@/lib/weight';
 import { AddressSearch, type PickedAddress } from './AddressSearch';
 import { CustomerGate, customerReady, type SiteCustomer } from './CustomerGate';
 import { addressLine, addressLineEn, looksComplete, type DeliveryAddress } from '@/lib/address';
-import { SPECIAL_DELIVERY_FROM, findPlace, nextOn, weekdayOf } from '@/lib/deliveryZones';
+import { EARLIEST_DAYS, LATEST_DAYS, SPECIAL_DELIVERY_FROM, findPlace, israelDate, nextOn, weekdayOf } from '@/lib/deliveryZones';
 
 
 type PaymentMethod = 'cod' | 'bacs' | 'meshulam' | 'apple_pay' | 'bit';
@@ -91,7 +91,10 @@ export function CheckoutForm({ locale }: Props) {
   const close = useCart((s) => s.close);
 
   // Earliest delivery date: two days from today. It is also the default.
-  const [minDeliveryDate] = useState(() => new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10));
+  const [minDeliveryDate] = useState(() => israelDate(EARLIEST_DAYS));
+  const [maxDeliveryDate] = useState(() => israelDate(LATEST_DAYS));
+  // One id per visit to the checkout: if the same order is sent twice, the server keeps one.
+  const [requestId] = useState(() => (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2)));
   const [form, setForm] = useState<FormState>(() => ({ ...INITIAL, deliveryDate: minDeliveryDate, paymentMethod: ONLINE_PAYMENT ? 'meshulam' : 'cod' }));
   /** Online payment exists only through WooCommerce or a connected provider. */
   const payOnline = () => wooCart(items) || ONLINE_PAYMENT;
@@ -186,6 +189,8 @@ export function CheckoutForm({ locale }: Props) {
   // The area's fixed delivery day. Orders of SPECIAL_DELIVERY_FROM or more may ask for any day.
   const place = !pickup && form.city.trim() ? findPlace(form.city) : null;
   const zone = place?.kind === 'served' && place.zone.weekday !== undefined ? place.zone : null;
+  const south = place?.kind === 'south';
+  const southText = locale === 'ar' ? 'في هذه المرحلة لا يوجد توصيل إلى الجنوب. يمكن اختيار الاستلام الذاتي.' : 'בשלב זה אין משלוחים לדרום. אפשר לבחור באיסוף עצמי.';
   const dayFixed = !!zone && subtotal < SPECIAL_DELIVERY_FROM;
   const dayWrong = dayFixed && !!form.deliveryDate && weekdayOf(form.deliveryDate) !== zone.weekday;
   const zoneDayText = zone
@@ -197,6 +202,11 @@ export function CheckoutForm({ locale }: Props) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
+    if (submitting) return;
+    if (south) {
+      setErrorMsg(southText);
+      return;
+    }
     if (dayWrong) {
       setErrorMsg(zoneDayText + (locale === 'ar' ? ' اختاروا تاريخًا في هذا اليوم.' : ' בחרו תאריך ביום הזה.'));
       return;
@@ -223,6 +233,8 @@ export function CheckoutForm({ locale }: Props) {
             fulfilment,
             address: pickup || !delivery ? '' : delivery.local.full,
             addressEn: delivery?.en ? addressLineEn(delivery) : undefined,
+            city: pickup ? '' : form.city.trim(),
+            requestId,
             date: form.deliveryDate,
             window: { morning: t('windowMorning'), noon: t('windowNoon'), evening: t('windowEvening') }[form.deliveryWindow],
             notes: form.notes || undefined,
@@ -536,6 +548,11 @@ export function CheckoutForm({ locale }: Props) {
           )}
 
           <Section title={t('deliveryWindow')} displayFont={displayFont}>
+            {south && (
+              <div role="alert" className="mb-4 p-4 rounded-[2px] border border-gold bg-gold/10 text-[15px] leading-relaxed">
+                {southText}
+              </div>
+            )}
             {zone && (
               <div role={dayWrong ? 'alert' : undefined} className={`mb-4 p-4 rounded-[2px] border text-[15px] leading-relaxed ${dayWrong ? 'border-gold bg-gold/10' : 'border-hairline'}`}>
                 <p>
@@ -561,6 +578,7 @@ export function CheckoutForm({ locale }: Props) {
                   type="date"
                   required
                   min={minDeliveryDate}
+                  max={maxDeliveryDate}
                   value={form.deliveryDate}
                   onChange={(e) => update('deliveryDate', e.target.value)}
                   className={inputClass}

@@ -23,16 +23,27 @@ const BASE = process.env.NEXT_PUBLIC_BASE_URL ?? 'https://mamtaki-dalia-producti
 export async function POST(req: Request) {
   const raw = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   if (!raw) return Response.json({ error: 'bad request' }, { status: 400 });
-  if (!allow('order-ip:' + clientIp(req), 6) || !allow('order-all', 120, 3_600_000)) return Response.json({ error: 'busy', message: 'יותר מדי ניסיונות. נסו שוב בעוד דקה.' }, { status: 429 });
+  const busy = () => Response.json({ error: 'busy', message: 'יותר מדי ניסיונות. נסו שוב בעוד דקה.' }, { status: 429 });
+  if (!allow('order-ip:' + clientIp(req), 6)) return busy();
 
   if (dbEnabled() && smsEnabled()) {
     const id = await customerId();
     const customer = id ? await customerById(id) : null;
     if (!customer) return Response.json({ error: 'signin', message: 'כדי להזמין צריך להתחבר.' }, { status: 401 });
     if (!customer.terms_at || !customer.first_name) return Response.json({ error: 'profile', message: 'חסרים פרטים או אישור התקנון.' }, { status: 400 });
-    const made = await createOrder(raw as unknown as NewOrderInput, customer);
+    // Counted per signed-in customer, so a stranger cannot use up the shop's room for orders.
+    if (!allow('order-customer:' + customer.id, 20, 3_600_000)) return busy();
+    let made: Awaited<ReturnType<typeof createOrder>>;
+    try {
+      made = await createOrder(raw as unknown as NewOrderInput, customer);
+    } catch (e) {
+      console.error('order not saved', e instanceof Error ? e.message : '');
+      return Response.json({ error: 'save', message: 'לא הצלחנו לשמור את ההזמנה. נסו שוב בעוד רגע, או התקשרו לחנות.' }, { status: 503 });
+    }
     if ('problem' in made) return Response.json({ error: 'order', message: made.problem }, { status: 400 });
     const o = made.order;
+    // The same click arriving twice: the order exists and the shop was already told.
+    if (made.repeat) return Response.json({ ref: '#' + o.ref, sent: true, saved: true, shopTexted: true, total: o.total });
     let told = false;
     if (shopPhones().length > 0) {
       try {
@@ -47,6 +58,7 @@ export async function POST(req: Request) {
     return Response.json({ ref: '#' + o.ref, sent: true, saved: true, shopTexted: told, total: o.total });
   }
 
+  if (!allow('order-all', 120, 3_600_000)) return busy();
   const order = parseOrder(raw);
   if (!order) return Response.json({ error: 'bad order' }, { status: 400 });
   const ref = '#' + Date.now().toString(36).slice(-6).toUpperCase();

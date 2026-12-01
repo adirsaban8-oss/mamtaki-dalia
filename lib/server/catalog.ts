@@ -14,8 +14,10 @@ const fromRow = (r: Row): ManagedProduct => ({ ...r.data, id: r.id, slug: r.slug
 
 // Kept on globalThis: pages and API routes are bundled separately, and a
 // change made through the admin API must reach the pages at once.
-const mem = globalThis as unknown as { __mdCatalog?: { at: number; all: ManagedProduct[] } | null };
+const mem = globalThis as unknown as { __mdCatalog?: { at: number; all: ManagedProduct[]; standIn?: boolean } | null };
 export const bustCatalog = () => { mem.__mdCatalog = null; };
+/** True while the database is down and the starter catalog is shown in its place. Nothing may be saved then. */
+export const catalogIsStandIn = () => !!mem.__mdCatalog?.standIn;
 
 /** Every product, hidden ones too, in the shop's order. */
 export async function allProducts(): Promise<ManagedProduct[]> {
@@ -31,7 +33,7 @@ export async function allProducts(): Promise<ManagedProduct[]> {
     console.error('catalog: database unavailable, showing the starter catalog', e instanceof Error ? e.message : e);
     // Remember the fallback briefly, so a database that is down is not retried on every page view.
     const all = seedCatalog.map((p, i) => ({ ...p, visible: true, sort: i }));
-    mem.__mdCatalog = { at: Date.now(), all };
+    mem.__mdCatalog = { at: Date.now(), all, standIn: true };
     return all;
   }
 }
@@ -42,7 +44,12 @@ export async function publicCatalog(): Promise<Product[]> {
 }
 
 export async function findProduct(slug: string): Promise<Product | undefined> {
-  const s = decodeURIComponent(slug);
+  let s = slug;
+  try {
+    s = decodeURIComponent(slug);
+  } catch {
+    return undefined; // a broken address, not a product
+  }
   return (await publicCatalog()).find((p) => p.slug === s);
 }
 

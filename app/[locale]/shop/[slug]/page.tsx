@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 import { setRequestLocale } from 'next-intl/server';
 import { Header } from '@/components/layout/Header';
 import { ProductPageClient } from '@/components/product/ProductPageClient';
@@ -27,6 +28,7 @@ export default async function ProductPage({
   setRequestLocale(locale);
   const l: Locale = locale === 'ar' ? 'ar' : 'he';
   const product = await findProduct(slug);
+  if (!product) notFound();
 
   // Structured data, only facts that exist in the catalog (no ratings, no reviews).
   const jsonLd = product && {

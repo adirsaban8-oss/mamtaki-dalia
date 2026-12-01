@@ -11,6 +11,7 @@ import { AccessibilityFAB } from '@/components/layout/AccessibilityFAB';
 import { MotionProvider } from '@/components/providers/MotionProvider';
 import { SheenObserver } from '@/components/fx/SheenObserver';
 import { MobileBar } from '@/components/layout/MobileBar';
+import { SkipLink } from '@/components/layout/SkipLink';
 import { CartDrawer } from '@/components/cart/CartDrawer';
 import { ORDERING_MODE } from '@/lib/ordering';
 import { CatalogProvider } from '@/components/providers/CatalogProvider';
@@ -101,6 +102,7 @@ export default async function LocaleLayout({
           <ApolloProvider>
             <MotionProvider>
             <CatalogProvider products={products}>
+            <SkipLink label={locale === 'ar' ? 'تخطَّ إلى المحتوى' : 'דלגו לתוכן'} />
             {children}
             <MobileBar />
             {ORDERING_MODE === 'site' && <CartDrawer />}

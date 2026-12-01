@@ -1,6 +1,6 @@
 import type { PricingUnit, ProductCategory } from '@/lib/mockData';
 import { adminRefusal } from '@/lib/server/admin';
-import { allProducts, deleteProduct, saveProduct, slugify, type ManagedProduct } from '@/lib/server/catalog';
+import { allProducts, catalogIsStandIn, deleteProduct, saveProduct, slugify, type ManagedProduct } from '@/lib/server/catalog';
 
 export const dynamic = 'force-dynamic';
 
@@ -8,6 +8,7 @@ const CATEGORIES: ProductCategory[] = ['kanafeh', 'baklava', 'trays', 'fruit-des
 const UNITS: PricingUnit[] = ['per_kg', 'per_piece', 'per_box'];
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/[\u0000-\u0008\u000b-\u001f<>]+/g, ' ').trim().slice(0, max) : '');
 const price = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 100000 ? Math.round(v) : null);
+const dbDown = () => Response.json({ error: 'db', message: 'בסיס הנתונים לא זמין כרגע, ולכן לא נשמר דבר. נסו שוב בעוד רגע.' }, { status: 503 });
 const image = (v: unknown) => (typeof v === 'string' && /^\/(images\/|api\/img\/)[\w\-./]+$/.test(v) ? v : undefined);
 
 export async function GET() {
@@ -26,6 +27,7 @@ export async function POST(req: Request) {
   const b = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   if (!b) return Response.json({ error: 'bad request' }, { status: 400 });
   const all = await allProducts();
+  if (catalogIsStandIn()) return dbDown();
   const existing = typeof b.id === 'string' ? all.find((p) => p.id === b.id) : undefined;
   const nameHe = text(b.nameHe, 80);
   if (nameHe.length < 2) return Response.json({ error: 'name', message: 'חסר שם למוצר.' }, { status: 400 });
@@ -67,6 +69,7 @@ export async function PATCH(req: Request) {
   if (no) return no;
   const b = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   const existing = (await allProducts()).find((p) => p.id === b?.id);
+  if (catalogIsStandIn()) return dbDown();
   if (!b || !existing) return Response.json({ error: 'missing', message: 'המוצר לא נמצא.' }, { status: 404 });
   const next = { ...existing };
   if ('price' in b) {

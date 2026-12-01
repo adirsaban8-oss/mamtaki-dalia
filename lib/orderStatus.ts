@@ -29,4 +29,6 @@ export type OrderRecord = {
   shipping: number;
   total: number;
   payment: string;
+  /** The checkout's own id for this attempt, so a repeated send is the same order. */
+  requestId?: string;
 };

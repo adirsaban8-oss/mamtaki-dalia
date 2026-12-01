@@ -57,7 +57,12 @@ export function ProductDetail({ product, locale }: Props) {
     product.allergens?.[locale] && {
       key: 'allergens',
       title: t('allergens'),
-      body: product.allergens[locale],
+      // The product's own list, then the shop-wide statement from the terms: one kitchen for everything.
+      body:
+        product.allergens[locale] +
+        (locale === 'ar'
+          ? '. جميع المنتجات تُصنع في بيئة الإنتاج نفسها، لذلك قد يحتوي أي منتج أيضاً على غلوتين، حليب، بيض، مكسرات، فول سوداني، سمسم أو صويا. لمن لديه حساسية غذائية: تواصلوا معنا قبل الطلب.'
+          : '. כל המוצרים מיוצרים באותה סביבת ייצור, ולכן כל מוצר עלול להכיל גם גלוטן, חלב, ביצים, אגוזים, בוטנים, שומשום או סויה. רגישים למזון? פנו אלינו לפני ההזמנה.'),
     },
     product.storage?.[locale] && {
       key: 'storage',
@@ -69,8 +74,8 @@ export function ProductDetail({ product, locale }: Props) {
       title: locale === 'ar' ? 'التوصيل' : 'משלוחים',
       body:
         locale === 'ar'
-          ? 'نوصل إلى الشمال وغوش دان والمركز والشارون، في أيام توصيل ثابتة لكل منطقة. للمناسبات والكميات الكبيرة: 054-3910078.'
-          : 'משלוחים לצפון, לגוש דן, למרכז ולשרון, בימי אספקה קבועים לכל אזור. לאירועים ולכמויות גדולות: 054-3910078.',
+          ? 'التوصيل إلى الشمال أيام الثلاثاء، وإلى المركز والشارون وغوش دان أيام الأربعاء. رسوم التوصيل ₪35، ومجاناً في طلب من ₪300 فما فوق. الاستلام الذاتي من المحل مجاناً. للمناسبات والكميات الكبيرة: 054-3910078.'
+          : 'משלוחים לצפון בימי שלישי, ולמרכז, לשרון ולגוש דן בימי רביעי. דמי משלוח ₪35, וחינם בהזמנה מ-₪300 ומעלה. איסוף עצמי מהחנות ללא עלות. לאירועים ולכמויות גדולות: 054-3910078.',
     },
   ].filter((x): x is { key: string; title: string; body: string } => Boolean(x));
 
@@ -338,6 +343,7 @@ function MonogramSeal({ product, label }: { product: Product; label: string }) {
             <Image
               src={product.image}
               alt={product.name.he}
+              lang="he"
               fill
               priority
               sizes="(min-width: 1024px) 40vw, 90vw"
@@ -352,6 +358,7 @@ function MonogramSeal({ product, label }: { product: Product; label: string }) {
         {label && (
           <p className="mt-3 text-[13px] text-coffee-muted">{label}</p>
         )}
+        <p className="mt-2 text-[13px] text-coffee-muted">התמונה להמחשה בלבד · الصورة للتوضيح فقط</p>
       </div>
     );
   }

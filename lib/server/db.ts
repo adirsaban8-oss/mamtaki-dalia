@@ -61,6 +61,7 @@ create table if not exists orders (
   updated_at timestamptz not null default now()
 );
 create index if not exists orders_created on orders (created_at desc);
+create unique index if not exists orders_request on orders (customer_id, (data->>'requestId'));
 create table if not exists broadcasts (
   id serial primary key,
   body text not null,

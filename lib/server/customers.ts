@@ -14,21 +14,18 @@ export async function customerById(id: number): Promise<CustomerRow | null> {
 
 /** Makes a 6-digit code for the phone. 'wait' when one was sent under a minute ago, 'limit' after 6 in a day. */
 export async function issueCode(phone: string): Promise<{ code: string } | { refused: 'wait' | 'limit' }> {
-  const prev = (await q<{ sent_at: string; sent_today: number }>('select sent_at, sent_today from otps where phone = $1', [phone]))[0];
-  let today = 1;
-  if (prev) {
-    const age = Date.now() - new Date(prev.sent_at).getTime();
-    if (age < 55_000) return { refused: 'wait' };
-    today = age < 86_400_000 ? prev.sent_today + 1 : 1;
-    if (today > 6) return { refused: 'limit' };
-  }
   const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
-  await q(
-    `insert into otps (phone, code_hash, expires_at, attempts, sent_at, sent_today) values ($1, $2, now() + interval '5 minutes', 0, now(), $3)
-     on conflict (phone) do update set code_hash = excluded.code_hash, expires_at = excluded.expires_at, attempts = 0, sent_at = now(), sent_today = excluded.sent_today`,
-    [phone, hash(phone + ':' + code), today]
+  const done = await q(
+    `insert into otps (phone, code_hash, expires_at, attempts, sent_at, sent_today) values ($1, $2, now() + interval '5 minutes', 0, now(), 1)
+     on conflict (phone) do update set code_hash = excluded.code_hash, expires_at = excluded.expires_at, attempts = 0, sent_at = now(),
+       sent_today = case when otps.sent_at > now() - interval '1 day' then otps.sent_today + 1 else 1 end
+     where otps.sent_at < now() - interval '55 seconds' and (otps.sent_at <= now() - interval '1 day' or otps.sent_today < 6)
+     returning phone`,
+    [phone, hash(phone + ':' + code)]
   );
-  return { code };
+  if (done.length === 1) return { code };
+  const prev = (await q<{ recent: boolean }>("select (sent_at >= now() - interval '55 seconds') as recent from otps where phone = $1", [phone]))[0];
+  return { refused: prev?.recent ? 'wait' : 'limit' };
 }
 
 /** True once, for the right code, within five minutes and five tries. */

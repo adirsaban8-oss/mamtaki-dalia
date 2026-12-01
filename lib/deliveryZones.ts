@@ -106,6 +106,17 @@ export function normalizePlace(s: string): string {
     .replace(/^ال/, '');
 }
 
+/** Today's date in Israel plus `days`, as YYYY-MM-DD. */
+export function israelDate(days = 0): string {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date());
+  const d = new Date(today + 'T12:00:00Z');
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+/** Orders are taken for two days ahead at the earliest, and three months at the latest. */
+export const EARLIEST_DAYS = 2;
+export const LATEST_DAYS = 90;
+
 /** The weekday (Sunday = 0) of a date written as YYYY-MM-DD. */
 export const weekdayOf = (iso: string): number => new Date(iso + 'T12:00:00Z').getUTCDay();
 
