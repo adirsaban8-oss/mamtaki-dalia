@@ -57,12 +57,7 @@ export function ProductDetail({ product, locale }: Props) {
     product.allergens?.[locale] && {
       key: 'allergens',
       title: t('allergens'),
-      // The product's own list, then the shop-wide statement from the terms: one kitchen for everything.
-      body:
-        product.allergens[locale] +
-        (locale === 'ar'
-          ? '. جميع المنتجات تُصنع في بيئة الإنتاج نفسها، لذلك قد يحتوي أي منتج أيضاً على غلوتين، حليب، بيض، مكسرات، فول سوداني، سمسم أو صويا. لمن لديه حساسية غذائية: تواصلوا معنا قبل الطلب.'
-          : '. כל המוצרים מיוצרים באותה סביבת ייצור, ולכן כל מוצר עלול להכיל גם גלוטן, חלב, ביצים, אגוזים, בוטנים, שומשום או סויה. רגישים למזון? פנו אלינו לפני ההזמנה.'),
+      body: product.allergens[locale],
     },
     product.storage?.[locale] && {
       key: 'storage',
